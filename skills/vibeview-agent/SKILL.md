@@ -319,6 +319,26 @@ month's usage and every limit.
   Back and Pause for a few seconds after a tap, so `tap` the screen and `tap`
   the control in one list. Sent as two commands, the control has often
   hidden again before the second one arrives ("No element matching").
+- **TV: a known route in one list.** On a TV a list waits for the screen and
+  reads it before every press after the first (about two seconds a press on
+  a screen that animates). When you know the route, add `--key-gap-ms`:
+  ```bash
+  vibeview run-actions --key-gap-ms 300 '[
+    {"tool": "press", "args": {"button": "dpad_down"}},
+    {"tool": "press", "args": {"button": "dpad_down"}},
+    {"tool": "press", "args": {"button": "dpad_center"}},
+    {"tool": "wait", "args": {"seconds": 3}},
+    {"tool": "press", "args": {"button": "dpad_right"}}
+  ]' --session <id>
+  ```
+  The arrows, OK and Back that follow one another go out that many
+  milliseconds apart (50 to 2000) with no screen read in between; a `wait`
+  only waits and the press after it goes out at once; any other action keeps
+  the usual rule. The answer still shows the screen at the end, starting
+  with the focused element, so **check that focus**: keys sent quickly can
+  land elsewhere while a row scrolls or a page loads. Put a `wait` after an
+  OK or a Back that changes the page, and use a longer gap where a row
+  scrolls. Without the flag nothing changes.
 - **Read the observation in every response before deciding the next
   action.** Every mutating verb returns one of: screen unchanged, a
   `+`/`~`/`-` diff with fresh `@e` refs, a full tree, or an "unavailable"
@@ -662,7 +682,7 @@ human-readable text.
 | `set-text-size` | `<smallest\|default\|largest>` or `--step <n>` | Set the device's text size: a named size or an exact step from 1 (12 on iOS, 8 on Android) — pass exactly one. Reports the step it set. Phones, tablets and foldables; not on TV. |
 | `set-location` | `--lat <n> --lon <n>` | Set the device's simulated GPS position (decimal degrees; west and south are negative) for location-based flows. Phones, tablets and foldables; not on TV. |
 | `wait` | `[--ms <n>]` | Wait for a specified number of seconds before continuing (default: 2s). |
-| `run-actions` | `'<json>'` or `--file <path>` | Run a list of 1 to 20 actions in one call, e.g. `'[{"tool":"tap","args":{"text":"Search"}},{"tool":"type","args":{"text":"salt"}}]'`. Each action is one of `tap`, `long-press`, `swipe`, `scroll`, `scroll-to`, `drag`, `type`, `clear-text`, `press`, `alert`, `wait`, `wait-for`, `tap-focused`, `focus` with its arguments by name (below). They run in order; the first that fails ends the call and the rest are not run; one answer says what each did and what the screen shows at the end. Use it when you already know the next few steps. An action that names its element does not wait for the rest of the screen: after one that brings up a banner, wait for the banner (`{"tool":"wait-for","args":{"text":"..."}}`) and then for it to go (the same with `"gone":true`) before tapping under it; a `gone` wait alone can pass before the banner appears, and a banner that never appears stops the list at its wait. Close a dialog that stays with a tap. The waits in one call add up to 30 seconds at most (a `wait-for` counts its `timeout`, 10 unless given). |
+| `run-actions` | `'<json>'` or `--file <path>` `[--key-gap-ms <n>]` | Run a list of 1 to 20 actions in one call, e.g. `'[{"tool":"tap","args":{"text":"Search"}},{"tool":"type","args":{"text":"salt"}}]'`. Each action is one of `tap`, `long-press`, `swipe`, `scroll`, `scroll-to`, `drag`, `type`, `clear-text`, `press`, `alert`, `wait`, `wait-for`, `tap-focused`, `focus` with its arguments by name (below). They run in order; the first that fails ends the call and the rest are not run; one answer says what each did and what the screen shows at the end. Use it when you already know the next few steps. An action that names its element does not wait for the rest of the screen: after one that brings up a banner, wait for the banner (`{"tool":"wait-for","args":{"text":"..."}}`) and then for it to go (the same with `"gone":true`) before tapping under it; a `gone` wait alone can pass before the banner appears, and a banner that never appears stops the list at its wait. Close a dialog that stays with a tap. The waits in one call add up to 30 seconds at most (a `wait-for` counts its `timeout`, 10 unless given). On a TV, `--key-gap-ms <50-2000>` sends the arrows, OK and Back that follow one another that many milliseconds apart with no screen read in between (see "TV: a known route in one list"). |
 | `wait-for` | `<text>` `[--gone] [--timeout <s>] [--below <text>] [--above <text>] [--near <text>]` | Wait until an element is on screen, or with `--gone` until it is not (default 10 seconds, at most 30), then answer with what changed. Use it after an action that loads something, in place of a fixed `wait`. |
 | `find` | `<text>` `[--below <text>] [--above <text>] [--near <text>]` | Find an element by text with optional spatial constraints. |
 | `tap-focused` | `<ref>` | TV: move focus to an element and press SELECT in one step. |
@@ -728,7 +748,8 @@ hyphens replaced by underscores (`ui_tree`, `tap`, `scroll_to`, `long_press`,
 (`tap {target: "@e5"}` or `tap {target: "100,200"}`, `scroll_to {text: "..."}`,
 `drag {from: "@e5", to: "300,400"}`, `alert {action: "get"}`) plus an
 optional `session_id`. `run_actions {actions: [{tool, args}, ...]}` takes the
-same tool names and arguments as a list.
+same tool names and arguments as a list, and on a TV an optional
+`key_gap_ms` (the `--key-gap-ms` above).
 
 These tools exist **only** over MCP, with no registry verb — they cover the
 steps the CLI does with plain shell commands:
