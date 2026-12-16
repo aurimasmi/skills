@@ -422,7 +422,8 @@ month's usage and every limit.
   `scroll down`. It scrolls until an element whose label, value, or
   accessibility id contains that text is visible, and stops early when the
   content stops changing (end of list). Omit `--direction` for vertical
-  lists (it auto-detects); pass it explicitly for horizontal strips.
+  lists (it auto-detects); pass it explicitly for horizontal strips
+  (on Android it goes through the strips on screen one after another).
   ```bash
   vibeview scroll-to "Delete account" --session <id>
   ```
