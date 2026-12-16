@@ -342,7 +342,8 @@ month's usage and every limit.
 - **Read the observation in every response before deciding the next
   action.** Every mutating verb returns one of: screen unchanged, a
   `+`/`~`/`-` diff with fresh `@e` refs, a full tree, or an "unavailable"
-  warning. Refs go stale the moment the screen changes — a stale ref is
+  warning. On a TV app whose tree reports no focus, a d-pad press can instead
+  say the screen changed but the tree does not show how: take a `screenshot`. Refs go stale the moment the screen changes — a stale ref is
   refused. **The refusal does NOT include the current screen**: because the
   action never ran, the observation comes back as "screen unchanged" with no
   tree, so run `ui-tree` again to get live refs before retrying. Never reuse
