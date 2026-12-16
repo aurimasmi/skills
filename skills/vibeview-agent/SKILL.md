@@ -568,7 +568,8 @@ the same tool is `send_feedback`.
 
 A test is a list of plain-language steps; a step starting with "Verify" is a
 check. Write one when the developer asks for a repeatable check, not to
-verify a one-off change (driving the session does that).
+verify a one-off change (driving the session does that). Before writing one,
+read "Writing tests that pass" at the end of this section.
 
 - **AI runs use usage credit.** The first run of a new test is
   driven by the AI agent; once it passes, later runs replay the saved path
@@ -624,6 +625,50 @@ wait for a device, so call `get_explore` a few minutes apart. From a shell,
 `vibeview explore --app <id>` (add `--map` for Map the app) waits for the
 result and exits 1 on new findings. Judging findings (Bug, Not a bug) stays on
 the run page.
+
+### Writing tests that pass
+
+A short flow can be one step ("Search for Kyoto, save it, then check it is
+listed under Saved"): VibeView runs a one-step test as a goal, with three
+times the AI turn limit, and the AI confirms the result on every run.
+Anything longer is a list of steps:
+
+- **One action per step.** "Tap Sign in", then "Type {{email}} into Email",
+  not "Tap Sign in, type the email, then tap Next". Each check is its own
+  step starting with "Verify". On VibeView, a step that chains actions fails
+  about three times as often as other action steps.
+- **One flow per test, under about 20 steps.** Split a long journey into
+  tests that each check one thing. A test starts from clean app data by
+  default, so repeat a short setup, such as signing in, in each.
+- **Say what to find, not how to move.** "Scroll down until 'Order #1042' is
+  visible", not "Swipe up with short swipes three times".
+- **Wait with a check.** "Verify the order list has loaded", not "Wait 20
+  seconds".
+- **Use test data that does not go stale**: no codes that expire, dates that
+  pass, or amounts and stock that change between runs.
+- **"This step needed more than N AI turns"**: split that step into smaller
+  ones (or ask the developer to raise the turn limit in AI settings).
+  Rewording it rarely helps.
+
+`create-test` (`create_test`) still saves a test of more than 25 steps, or
+one with a step that does several things, but answers with a warning: split
+what it names.
+
+When a run fails, read why before you edit anything. `run-test --output json`
+gives each step's `status`, `error`, `error_kind` and a screenshot link;
+for a single test, `get_run` over MCP names the failed step and why. Then
+decide what failed:
+
+- **The test**: the AI misread a step, or a step asks for several things.
+  Change that step only.
+- **The app**: the steps were right and the app went wrong. Tell the
+  developer; never rewrite a test around a bug.
+- **VibeView**: the device or VibeView's AI got in the way. Offer to send
+  `vibeview feedback` (see "When VibeView itself gets in your way").
+
+When the error points at none of these, ask the developer before running the
+test once more, unchanged, rather than rewriting it: a failed test often
+passes on its next run, and edits made on a guess do no better.
 
 ## 6. Cleanup
 
