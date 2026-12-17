@@ -113,7 +113,7 @@ every configured platform.
   same command. Never use `npx expo run:ios` / `run:android` as a cloud build
   command: they need a local device and fail. Metro for the dev loop is
   `npx expo start`. Ready-made commands per framework:
-  https://vibeview.io/docs/cloud-builds#frameworks.
+  https://vibeview.io/docs/cloud-builds/frameworks.
 - **Xcode and Node** can be chosen per run with `--xcode <version>` (iOS,
   Apple TV) and `--node <major>`; a version that isn't available is refused
   before anything is charged and the error lists the choices.
