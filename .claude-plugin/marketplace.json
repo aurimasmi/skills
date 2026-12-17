@@ -5,12 +5,12 @@
     "email": "support@vibeview.io",
     "url": "https://vibeview.io"
   },
-  "description": "Skills and MCP server for driving live iOS, Android, Apple TV, Android TV and Roku devices in the cloud: install a build, tap through it, read the UI tree, take screenshots, and verify a change actually works.",
+  "description": "Skills and MCP server for driving live iOS, Android, Apple TV, Android TV and Roku devices and web apps in the cloud: install a build, tap through it, read the UI tree, take screenshots, run tests, and verify a change actually works.",
   "plugins": [
     {
       "name": "vibeview",
       "source": "./",
-      "description": "Verify a React Native change on a live cloud device: upload the build, start a session, drive the UI by ref, read logs and screenshots, and hand off to a human when only a human can act.",
+      "description": "Verify an app change on a live cloud device: build or upload the app, start a session, drive the UI by ref, read logs and screenshots, run tests, and hand off to a human when only a human can act.",
       "version": "0.104.0",
       "homepage": "https://vibeview.io/docs/agent-control",
       "repository": "https://github.com/vibeview/skills",
