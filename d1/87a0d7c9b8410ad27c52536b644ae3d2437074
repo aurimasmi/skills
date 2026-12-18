@@ -1,0 +1,14 @@
+README.md
+  h_af305fd8f2c5c5 1,7,9,15-25,46-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d187a0d7c9b8410ad27c52536b644ae3d2437074",
+  "prompts": {},
+  "humans": {
+    "h_af305fd8f2c5c5": {
+      "author": "Aurimas Mickys <aurimasmickys@gmail.com>"
+    }
+  }
+}
