@@ -693,6 +693,26 @@ vibeview stop <session-id>
 
 ## 7. Command reference
 
+### Using an existing session
+
+Use an explicit session ID before granting access or running a test on a device you did not start. `vibeview session list --mine --status active` finds your active sessions. A borrowed-session test may apply its saved start state, including resetting the app. Use `--start-from-current-screen` (MCP `start_from_current_screen: true`) to keep the state already on the screen. A CLI interruption or timeout requests run cancellation once the run ID is known. Keep the borrowed session open and check run status after requesting cancellation.
+
+Use manual permissions to exercise first-launch permission prompts. It skips automatic grants and leaves any permissions the app already holds. A reinstall alone may keep those permissions.
+
+Collaboration status does not return the existing link, its role or its lifetime. Showing status or enabling without overrides when already enabled only reads status. First enable defaults to `view` and the service’s default lifetime. Supply `view` or `control` and the TTL when issuing, updating or regenerating a link for already-enabled sharing. Regenerate or disable to invalidate old links and disconnect their guests. Pass the link back only to the person who requested it. Avoid putting tokens in chat or logs.
+
+For CLI `--out` and MCP `destination`, choose a new filename in a private directory you own. On Unix, the directory must have permissions `0700` and the tool creates the file with permissions `0600`. Both refuse an existing destination. For MCP, the path must be absolute on the server’s computer.
+
+Personal sessions follow organization and service deadlines. Token TTL only limits the credential. Labels and reuse belong to Platforms account sessions (`partner_account_create_session` with `labels` and `reuse` in its body). The organization event webhook settings have `session.created` (the session has begun starting) and `session.ended`. Wait for active status before driving a device. `vibeview webhooks` manages build webhooks.
+
+### Device controls
+
+Use a fresh UI tree before `select`. HTML options use an exact label, including an empty label, with a zero-based index for repeated labels. Missing, disabled or ambiguous options are refused. Native wheel pickers on supported iOS and Android devices use bounded moves and confirm the resulting value. If a picker moved or changed, read the current tree. A shortcut sends one sequence to the focused app or page. A device, page or app confinement can refuse it.
+
+`set-appearance` accepts a partial set of device settings and reports which applied, were skipped or failed. Check those results before using a screenshot as evidence. iPhone and iPad settings depend on OS and device support, including Liquid Glass and device color filters. A filter available in the dashboard preview alone is skipped. Android supports dark/light mode, font size, contrast, reduced motion and color filters, with borders on some devices. Android TV skips the font size. Other TVs and web sessions offer no device appearance settings.
+
+App logs are the default. System logs contain recent session action and test-execution messages, with up to 500 entries and 512 KiB retained and up to 64 KiB in one reply. Use the cursor only in the same source and session. A refusal means start again without a cursor. Log reads leave the idle deadline in place. CLI and MCP network output keep credentials masked regardless of the dashboard’s **Show credential headers** preference.
+
 Every verb accepts `--session <id>` to target a specific session (falls
 back to the current project's `vibeview dev --detach` session if omitted)
 and `--json` to print the raw response envelope as one JSON line instead of
@@ -701,19 +721,23 @@ human-readable text.
 | Verb | Args | Purpose |
 |------|------|---------|
 | `ui-tree` | — | Fetch the ref-annotated UI tree for the current screen. |
-| `logs` | `[--tail <n>] [--since <cursor>]` | Read recent app logs from the device (JS console, native errors, crash messages). The response's `cursor` feeds the next call's `--since`. |
+| `logs` | `[--source app\|system] [--tail <n>] [--since <cursor>]` | Read App or System logs. App cursors are numbers and System cursors are strings. |
 | `network` | `[--since <cursor>] [--tail <n>] [--failed] [--filter <text>] [--type <api\|doc\|ws\|other>]` or `--id <n>` | The app's captured HTTP requests (Android phone and tablet emulators; iPhone, iPad and Apple TV simulators; Samsung, LG and Fire TV web apps), newest last, with whether capture is on. The response's `cursor` feeds the next call's `--since`; `--id` reads one request in full (headers, bodies, timing, WebSocket messages). |
+| `network-settings` | `--allow-offline <on\|off>` | Change offline permission for the saved app installed last. Applies to new iPhone and iPad sessions. Send separately from capture changes. |
 | `network-settings` | `[--capture <on\|off>] [--add-host <host>] [--remove-host <host>]` (at least one) | Change the session's app's capture settings: capture on or off (off by default on phones, tablets and Apple TV simulators), and the hosts it never decrypts. Applies to the session at once, relaunching the app when needed. Your own session; developer or admin role. |
 | `screenshot` | `[--out <path>]` | Capture a screenshot of the current screen and save it to disk. On a phone or tablet its pixels are tap coordinates: a point read off it can be tapped as is — never rescale. |
 | `tap` | `<target>` or `--text <text>` `[--below <text>] [--above <text>] [--near <text>] [--timeout <s>]` | Tap an element by ref (e.g. `@e5`), or coordinates (e.g. `100,200`) in the space of the tree's rects and the screenshot's pixels, or by its text: `--text "Sign in"` taps the element with that text, found as `find` finds it except that a button wins over a plain label outside it with the same words, waiting up to 5 seconds for it to appear, with no `ui-tree` read first (phones and tablets). |
 | `hover` | `<target>` or `--x <n> --y <n>` | Desktop web only: move the mouse over an element by ref or a point and leave it there, without clicking, for menus and tooltips that open on hover. Read the screen again before clicking what it opened. |
 | `long-press` | `<ref>` or `--text <text>` `[--ms <n>]` | Long-press (touch and hold) an element by its ref, or by its text as `tap --text` does. |
 | `swipe` | `<direction>` `[--distance <short\|medium\|long>]` | Perform a scrollbar-semantic swipe gesture in one of four directions. |
-| `scroll` | `<direction>` | Scroll the current view up, down, left, or right using a gesture preset. |
+| `scroll` | `<direction>` | Scroll up, down, left or right. Sends wheel input in a desktop browser or on an LG TV. |
 | `scroll-to` | `<text>` `[--direction <up\|down\|left\|right>] [--max-scrolls <n>] [--element-type <type>]` | Scroll until an element matching the text is visible. Stops at end of list. |
 | `drag` | `<from>` `<to>` `[--velocity <n>] [--press-ms <n>] [--hold-ms <n>]` | Drag between two points, each an `@ref` or `x,y`. The only precise two-point gesture. |
 | `alert` | `<get\|accept\|dismiss>` `[--button <label>]` | Inspect or respond to a system alert on iOS or Apple TV. |
 | `type` | `<text>` [`--into <ref>` [`--clear`]] | Type text into the currently focused input field. With `--into @e5` (phones and tablets), tap that text field and type into it in one call, `--clear` emptying it first: prefer it to `tap` then `type`, since, when the screen shows its text fields, a ref that is not one is refused (naming them) instead of the text landing in whatever field had focus. On a phone or tablet a line break presses Enter and submits the field (`$'query\n'`), like `press enter`. |
+| `keys` | `<sequence>` | Shortcut such as `cmd+a` on iOS or `ctrl+a` in Android or desktop web. |
+| `select` | `<ref> <value> [--index <n>] [--order <next\|previous>] [--max-attempts <n>]` | On web use the label and, when needed, index. On native wheels use direction (default next) and attempt limit (1 to 30, default 15). |
+| `set-appearance` | `--mode`, `--text-size`, `--increase-contrast`, `--reduce-motion`, `--reduce-transparency`, `--show-borders`, `--liquid-glass-opacity`, `--look-and-feel`, `--color-filter`, `--color-filter-type` | Set at least one device setting. Mode is dark/light, look and feel clear/tinted, opacity 0–1, text index 0–11 on iOS or 0–7 on Android, and switches on/off. A filter type requires the filter on. |
 | `clear-text` | — | Clear the text in the currently focused input field. |
 | `press` | `<button>` | Press a device button or perform a system gesture (home, back, d-pad, etc). In a web session: `back`, `forward` or `reload`. |
 | `open-url` | `<url>` | Open a deep link in the app under test, never a browser. Android: a link the app has no screen for fails. iOS/Apple TV: only the app's own URL scheme (`myapp://...`); a web or system link is refused. In a web session: a web address (`https://...`) opened in place of the page on screen. |
@@ -755,7 +779,12 @@ Dev-loop lifecycle commands (not registry verbs, but needed for every run):
 | `dev-status` | Check on the current project's detached dev session. |
 | `dev-stop` | End the current project's detached dev session. |
 | `vibeview stop <session-id>` | End any session by id — one created through the API, the sandbox, or a collaboration link. |
-| `install [file]` | Install a build into the running session without a new session: `<file>` is uploaded as a new build of the session's app first, or `--build <id>` installs an uploaded build. `--session <id>`, `--no-launch`, `--json`. |
+| `session list` | List a page, newest first. Filter with `--status`, `--platform` (both repeatable), `--source`, `--app`, `--mine`, `--search`. Use `--limit`, `--offset`, `--json`. |
+| `session share <id>` | Show status, `--enable`, `--disable`, or `--regenerate`. Issue a link with `--role <view\|control>` and `--ttl <seconds>` (60–86400). |
+| `session token <id>` | Mint for an existing owned session using full-access credentials. Use `--out <path>` for a new private file, and `--ttl <seconds>` (60–86400) for a shorter lifetime. Without `--out` it prints the credential. |
+| `run-test <test-id> --session <id>` | Use an existing session. Optionally add `--start-from-current-screen`. Omit new-device, tunnel, per-run data and CI metadata flags. |
+| `cancel-run <run-id>` | Request cancellation of a test, group, batch or Explore run and return the status link. |
+| `install [file]` | Install a build into the running session without a new session: `<file>` is uploaded as a new build of the session's app first, or `--build <id>` installs an uploaded build. `--session <id>`, `--no-launch`, `--permissions <automatic\|manual>`, `--json`. |
 | `dev-reload` | Roku only: re-package, upload and restart the channel in the detached session (the `r` key of the foreground loop). |
 | `vibeview feedback <bug\|friction\|idea> "<summary>"` | Send the VibeView team a report about VibeView itself (not your app), only after the user OKs it: `--details`, `--session` (defaults to the detached session, if any), `--quote` (the user's own words). Works with no session. |
 | `create-test` / `run-test` / `list-groups` / `run-checks` | Tests from a shell (section 5). |
@@ -788,8 +817,8 @@ options.
 
 ## 8. If you're calling VibeView over MCP
 
-Everything above is also exposed as MCP tools by `vibeview mcp`, so an agent
-with no shell can run the whole loop. Tool names are the CLI verbs with
+The device controls are exposed as MCP tools by `vibeview mcp`, so an agent
+with no shell can run the whole loop. Their tool names are the CLI verbs with
 hyphens replaced by underscores (`ui_tree`, `tap`, `scroll_to`, `long_press`,
 `clear_text`, `open_url`, `tap_focused`, ...), each taking its args by name
 (`tap {target: "@e5"}` or `tap {target: "100,200"}`, `scroll_to {text: "..."}`,
@@ -798,8 +827,21 @@ optional `session_id`. `run_actions {actions: [{tool, args}, ...]}` takes the
 same tool names and arguments as a list, and on a TV an optional
 `key_gap_ms` (the `--key-gap-ms` above).
 
-These tools exist **only** over MCP, with no registry verb — they cover the
-steps the CLI does with plain shell commands:
+Use these arguments on the device tools, along with an optional `session_id`:
+
+| MCP tool | Args |
+| --- | --- |
+| `keys` | `sequence` |
+| `select` | `ref`, `value`, `index`, `order`, `max_attempts` |
+| `set_appearance` | `mode`, `text_size`, `increase_contrast`, `reduce_motion`, `reduce_transparency`, `show_borders`, `liquid_glass_opacity`, `look_and_feel`, `color_filter`, `color_filter_type` |
+| `logs` | `source`, `since`, `tail` |
+| `network_settings` | `allow_offline` (on/off) in a separate call from capture options `capture`, `add_host` and `remove_host` |
+
+Call `keys`, `select` and `set_appearance` individually. Embed and VibeView for Platforms agent tools do not support those three tools or the System source of `logs`. Collaboration guests use the viewing or control role granted by their link.
+
+To save offline permission for an app, use the session owner’s full-access credentials with a Developer or Admin role. A session-scoped token cannot save app settings.
+
+Other tools cover session, app and run management:
 
 | MCP tool | Args | Purpose |
 |----------|------|---------|
@@ -812,16 +854,20 @@ steps the CLI does with plain shell commands:
 | `list_builds` | `app` (required) | List an app's uploaded builds with their kind (`debug`/`release`/`unknown`) and retention (`expired_reason` is `keep_newest` for a build the app's keep-newest setting removed). The MCP equivalent of `vibeview list-builds`. |
 | `keep_newest_builds` | `app` (required), `count`, `confirm_removing` | Show (no `count`; any token) or set how many of its newest builds an app keeps: `count` 1 to 500, or 0 to keep every build. Use it when the developer asks to limit an app's builds, or after an upload or build is refused for build storage; never set it on your own. A count that removes builds changes nothing and returns `confirmation_required` with how many builds and bytes: tell the developer, and only if they agree call again with `confirm_removing` set to that number of builds. If the number changed meanwhile, nothing is removed and the new numbers come back. Builds with Keep on, and builds in use, stay. Setting it needs a Developer or Admin and a full-access token. The MCP equivalent of `vibeview keep-newest`. |
 | `dev_stop` | — | Stop the session `dev_start` started. The MCP equivalent of `vibeview dev-stop`. Says "no dev session was running" when there was none. |
+| `list_sessions` | `status`, `platform`, `source`, `app`, `mine`, `search`, `limit`, `offset` | List organization sessions, newest first. |
+| `session_share` | `session_id` (required), `action`, `role`, `ttl` | Show status (default), enable, update, regenerate or disable. |
+| `create_session_token` | `session_id` and `destination` (required), `ttl` | Save a token for an existing owned session to a new file in a private directory. The result gives the path and expiry. |
 | `stop_session` | `session_id` (required) | Stop any session by id. The MCP equivalent of `vibeview stop <session-id>`. Says so when the session had already ended. |
 | `create_test` | `app`, `name`, `steps` (required), `group`, `if_exists` | Create a test from plain-language steps, one per line (a check is a step starting with "Verify"). Returns the test id for `run_test`. An identical existing test is reused and a different one with the same name refused, unless `if_exists` is `update`, `new` or `fail`. |
-| `run_test` | `test` (required), `session_id`, `device_model`, `ai_use`, `start_from_current_screen`, `test_data`, `secret_env`, `deploy` | Run a saved test. With `session_id` it runs on a session you hold; without it, VibeView always starts a new device, runs the test and stops it (it never uses your `dev_start` session). `ai_use`: `smart` (default) or `ai_only`. `test_data` (key to text) and `secret_env` (key to the NAME of an environment variable of the MCP server; never put a secret in `test_data`) give this run its own test data; refused with `session_id`. Returns a run id for `get_run`. |
+| `run_test` | `test` (required), `session_id`, `device_model`, `ai_use`, `start_from_current_screen`, `test_data`, `secret_env`, `launch_params`, `app_clip_url`, `deploy`, `local`, `local_ports` | Run a saved test and get a run ID for `get_run`. With `session_id`, use the existing session and leave it open when the run ends. Without it, VibeView starts a new device and stops it when done. `device_model`, `test_data`, `secret_env`, `deploy`, `local` and `local_ports` require a new device. `launch_params` and `app_clip_url` work on either path and apply when the test opens the app. Use `secret_env` to name environment variables for secret test data. `ai_use` accepts `smart` (default) or `ai_only`. |
 | `run_group` | `group` (required), `app`, `device_model`, `ai_use`, `test_data`, `secret_env`, `deploy` | Run every test of a group, or of several groups, in one run. `test_data` and `secret_env` as for `run_test`. It always starts its own device and stops it afterwards (never a session you hold; to run on that, use `run_test` with `session_id`, one test at a time). With `app`, `group` is a group's id or name, or a list of up to 20. Returns a run id for `get_run`. |
+| `cancel_run` | `run_id` (required) | Request cancellation. Use `get_run` or `get_explore` to check the outcome. |
 | `get_run` | `run_id` (required) | A run's status and, when a test failed, which step and why. |
 | `explore` | `app` (required), `build`, `device_model`, `minutes`, `goal`, `model` | Start an Explore run: VibeView's AI uses the app on a device of its own for `minutes` (5, 10, 20, 30, 40 or 60) and reports what looks broken; `goal` says what to look at. `model`: `default` or `stronger`. Returns the run id and page at once. The MCP equivalent of `vibeview explore`. |
 | `map_app` | `app` (required), `build`, `device_model`, `minutes`, `model` | Start a Map the app run: walks every screen to build the app's screen map (no goal; 30 minutes by default). The MCP equivalent of `vibeview explore --map`. |
 | `get_explore` | `run_id` (required) | An Explore or Map the app run's status or why it stopped, each finding with its label (new, came back, known) and link, and for Map the app the screens it reached. |
 | `get_plan` | — | Your plan, this month's usage and its limits (devices and cloud builds at once with how many are in use or running, session length, streaming and build minutes, storage). The MCP equivalent of the plan lines of `vibeview whoami` (`structuredContent` is its `--json` `plan` object). A read: it starts nothing and doesn't keep a session alive. Read it before starting several sessions or builds; see section 2.1. |
-| `install_build` | `build_id` or `file`, `launch`, `session_id` | Install a build into the running session without a new session: `build_id` (from `list_builds`) or `file` (uploaded first as a new build of the session's app). Returns once installed and, unless `launch` is false, opened; call `ui_tree` next. One install at a time per session: it waits up to about 30 s for one already running, then says another install is still running (try again). The MCP equivalent of `vibeview install`. |
+| `install_build` | `build_id` or `file`, `launch`, `permissions`, `session_id` | Set `permissions: "manual"` to skip automatic grants. Install a build into the running session without a new session: `build_id` (from `list_builds`) or `file` (uploaded first as a new build of the session's app). Returns once installed and, unless `launch` is false, opened; call `ui_tree` next. One install at a time per session: it waits up to about 30 s for one already running, then says another install is still running (try again). The MCP equivalent of `vibeview install`. |
 | `dev_reload` | — | Roku only: re-package, upload and restart the channel in the held session (or this project's `vibeview dev --detach` session). The MCP equivalent of `vibeview dev-reload`. |
 
 If the held session ends elsewhere (dashboard, idle timeout, failure), the
