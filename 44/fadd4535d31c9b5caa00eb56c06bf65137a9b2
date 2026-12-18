@@ -1,0 +1,16 @@
+.claude-plugin/marketplace.json
+  h_af305fd8f2c5c5 8,29-34
+.claude-plugin/plugin.json
+  h_af305fd8f2c5c5 3,24-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44fadd4535d31c9b5caa00eb56c06bf65137a9b2",
+  "prompts": {},
+  "humans": {
+    "h_af305fd8f2c5c5": {
+      "author": "Aurimas Mickys <aurimasmickys@gmail.com>"
+    }
+  }
+}
